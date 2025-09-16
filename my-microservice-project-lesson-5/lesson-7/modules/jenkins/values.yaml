@@ -1,0 +1,19 @@
+controller:
+  image:
+    registry: docker.io
+    repository: jenkins/jenkins
+    tag: lts-jdk17
+
+  serviceType: LoadBalancer
+  testEnabled: false
+
+  persistence:
+    enabled: false
+
+  resources:
+    requests:
+      cpu: '500m'
+      memory: '512Mi'
+    limits:
+      cpu: '1000m'
+      memory: '1Gi'

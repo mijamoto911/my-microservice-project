@@ -1,17 +1,4 @@
-#Головний файл для підключення модулів
-terraform {
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-}
 
-
-provider "aws" {
-  region = "us-east-1"
-}
 
 # Підключаємо модуль S3 та DynamoDB
 module "s3_backend" {
@@ -43,16 +30,58 @@ module "ecr" {
 
 module "eks" {
   source = "./modules/eks"
-  
+
   cluster_name    = "lesson-7-eks-cluster"
   cluster_version = "1.28"
-  
-  vpc_id          = module.vpc.vpc_id
+
+  vpc_id     = module.vpc.vpc_id
   subnet_ids = concat(module.vpc.private_subnets, module.vpc.public_subnets)
-  
+
   node_group_name         = "lesson-7-nodes"
   node_group_capacity     = "t3.medium"
   node_group_min_size     = 2
   node_group_max_size     = 6
   node_group_desired_size = 2
+}
+
+module "jenkins" {
+  source = "./modules/jenkins"
+
+  cluster_name   = module.eks.cluster_name
+  cluster_host   = module.eks.cluster_endpoint
+  cluster_ca_b64 = module.eks.cluster_certificate_authority_data
+
+  namespace      = "jenkins"
+  chart_version  = "5.2.0"
+  jenkins_values = file("${path.module}/modules/jenkins/values.yaml")
+
+  providers = {
+    kubernetes = kubernetes.eks
+    helm       = helm.eks
+  }
+}
+
+module "argo_cd" {
+  source = "./modules/argo_cd"
+
+  cluster_name   = module.eks.cluster_name
+  cluster_host   = module.eks.cluster_endpoint
+  cluster_ca_b64 = module.eks.cluster_certificate_authority_data
+
+  namespace     = "argocd"
+  chart_version = "6.7.12"
+  argocd_values = file("${path.module}/modules/argo_cd/values.yaml")
+
+  apps = [{
+    name            = "django"
+    namespace       = "default"
+    repo_url        = "https://github.com/mijamoto911/my-microservice-project"
+    target_revision = "main"
+    path            = "charts/django-app"
+  }]
+
+  providers = {
+    kubernetes = kubernetes.eks
+    helm       = helm.eks
+  }
 }

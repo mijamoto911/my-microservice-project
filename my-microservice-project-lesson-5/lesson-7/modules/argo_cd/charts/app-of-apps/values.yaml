@@ -1,0 +1,7 @@
+apps:
+  - name: django
+    namespace: default
+    repoURL: https://github.com/<your-username>/<gitops-repo>.git
+    targetRevision: main
+    path: charts/django-app
+    valuesFiles: []

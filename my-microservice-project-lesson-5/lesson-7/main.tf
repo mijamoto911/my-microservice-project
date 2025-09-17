@@ -85,3 +85,40 @@ module "argo_cd" {
     helm       = helm.eks
   }
 }
+
+module "rds" {
+  source      = "./modules/rds"
+  name_prefix = "lesson-9"
+
+  # Оберіть сценарій:
+  use_aurora    = false                         # true => створиться Aurora
+  engine        = "postgres"                    # або "mysql" / "aurora-postgresql" / "aurora-mysql"
+  engine_version= "16.4"
+
+  instance_class     = "db.t3.medium"
+  multi_az           = false                    # має сенс тільки для звичайної RDS
+  allocated_storage  = 20
+  storage_type       = "gp3"
+
+  username = "dbadmin"
+  password = "YourStrong!Passw0rd"              # краще отримувати з AWS SSM/Secrets Manager
+
+  publicly_accessible          = false
+  backup_retention_days        = 7
+  preferred_backup_window      = "03:00-04:00"
+  preferred_maintenance_window = "sun:05:00-sun:06:00"
+  skip_final_snapshot          = true
+
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnets       # передай приватні сабнети (list of IDs)
+
+  # дозволи підключення до БД
+  allowed_cidr_blocks = [
+    "10.0.0.0/16",                               # приклад: CIDR VPC або підмережі додатку
+  ]
+
+  tags = {
+    Project     = "lesson-9"
+    Environment = "dev"
+  }
+}
